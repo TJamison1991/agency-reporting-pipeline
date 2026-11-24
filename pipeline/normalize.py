@@ -22,26 +22,38 @@ def normalize_meta_row(row):
         'revenue_usd': get_action_value(row['action_values'], 'purchase')
     }
 
-folder = Path('data/raw/meta')
-files = list(folder.glob('*/*.json'))
+def normalize_google_row(row):
+    return {
+        'report_date': row['segments']['date'],
+        'platform': 'google',
+        'account': row['customer']['descriptiveName'],
+        'campaign': row['campaign']['name'],
+        'ad_group': row['adGroup']['name'],
+        'impressions': int(row['metrics']['impressions']),
+        'clicks': int(row['metrics']['clicks']),
+        'spend_usd': float(row['metrics']['costMicros']) / 1_000_000,
+        'conversions': row['metrics']['conversions'],
+        'revenue_usd': row['metrics']['conversionsValue']
+    }
 
-all_rows = []
+def load_rows(folder, key):
+    all_rows = []
+    for file in folder.glob('*/*.json'):
+        with open(file) as f:
+            content = json.load(f)
+        all_rows.extend(content[key])
+    return all_rows
 
-for file in files:
-    with open(file) as f:
-        content = json.load(f)
-    rows = content['data']
-    all_rows.extend(rows)
+all_rows_meta = load_rows(Path('data/raw/meta'), 'data')
+all_rows_google = load_rows(Path('data/raw/google'), 'results')
 
-print(len(files), "files")
-print(len(all_rows), "rows")
 
-clean_rows = [normalize_meta_row(r) for r in all_rows]
-df = pd.DataFrame(clean_rows)
+print(len(all_rows_meta), "meta_rows")
+print(len(all_rows_google), "google_rows")
+
+clean_rows_meta = [normalize_meta_row(r) for r in all_rows_meta]
+clean_rows_google = [normalize_google_row(r) for r in all_rows_google]
+df = pd.DataFrame(clean_rows_meta + clean_rows_google)
 df["report_date"] = pd.to_datetime(df["report_date"])
 
-print(df.shape)
-print(df.head())
-print(df['spend_usd'].sum().round(2))
-print(df['conversions'].sum())
-print(df['revenue_usd'].sum().round(2))
+print(df.groupby('platform')[['spend_usd', 'conversions', 'revenue_usd']].sum().round(2))
