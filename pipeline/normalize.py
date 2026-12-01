@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 import pandas as pd
 
+pd.set_option('display.max_columns', None)
+
 def get_action_value(action_list, action_type):
     for item in action_list:
         if item['action_type'] == action_type:
