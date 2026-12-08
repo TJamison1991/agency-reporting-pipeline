@@ -2,6 +2,7 @@ import pandas as pd
 from normalize import df
 
 GRAIN = ['report_date', 'platform', 'account', 'campaign', 'ad_group']
+NUMERIC_COLUMNS = ['impressions', 'clicks', 'spend_usd', 'conversions', 'revenue_usd']
 
 def check_duplicates(df):
     duplicates = df[df.duplicated(subset=GRAIN, keep=False)]
@@ -22,6 +23,14 @@ def check_missing_days(df):
     merged_df = merged_df[merged_df['_merge'] == 'left_only']
     return merged_df
 
+def check_negative_values(df):
+    negative_values = df[(df[NUMERIC_COLUMNS] < 0).any(axis=1)]
+    return negative_values
+
+def check_clicks_exceed_impressions(df):
+    clicks_exceed_impressions = df[df['clicks'] > df['impressions']]
+    return clicks_exceed_impressions
+
 if __name__ == "__main__":
     dupes = check_duplicates(df)
     if dupes.empty:
@@ -40,3 +49,17 @@ if __name__ == "__main__":
     else:
         print(len(missing), "missing days found")
         print(missing)
+
+    negatives = check_negative_values(df)
+    if negatives.empty:
+        print("No negative values found")
+    else:
+        print(len(negatives), "rows with negative values found")
+        print(negatives)
+
+    clicks_exceed = check_clicks_exceed_impressions(df)
+    if clicks_exceed.empty:
+        print("No rows where clicks exceed impressions found")
+    else:
+        print(len(clicks_exceed), "rows where clicks exceed impressions found")
+        print(clicks_exceed)
