@@ -22,20 +22,21 @@ def check_missing_days(df):
     merged_df = merged_df[merged_df['_merge'] == 'left_only']
     return merged_df
 
-dupes = check_duplicates(df)
-if dupes.empty:
-    print("No duplicate rows found")
-else:
-    print(len(dupes), "duplicate rows found")
-    print(dupes)
+if __name__ == "__main__":
+    dupes = check_duplicates(df)
+    if dupes.empty:
+        print("No duplicate rows found")
+    else:
+        print(len(dupes), "duplicate rows found")
+        print(dupes)
 
-extras = df[df.duplicated(subset=GRAIN, keep='first')]
-print(extras['spend_usd'].sum(), "extra spend from duplicates")
-print(extras['revenue_usd'].sum(), "extra revenue from duplicates")
+    extras = df[df.duplicated(subset=GRAIN, keep='first')]
+    print(extras['spend_usd'].sum(), "extra spend from duplicates")
+    print(extras['revenue_usd'].sum(), "extra revenue from duplicates")
 
-missing = check_missing_days(df)
-if missing.empty:
-    print("No missing days found")
-else:
-    print(len(missing), "missing days found")
-    print(missing)
+    missing = check_missing_days(df)
+    if missing.empty:
+        print("No missing days found")
+    else:
+        print(len(missing), "missing days found")
+        print(missing)
