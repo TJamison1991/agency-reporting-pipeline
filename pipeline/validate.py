@@ -23,6 +23,16 @@ def check_missing_days(df):
     merged_df = merged_df[merged_df['_merge'] == 'left_only']
     return merged_df
 
+def daily_totals(df):
+    deduped = df.drop_duplicates(subset=GRAIN, keep='first')
+    daily_totals_df = deduped.groupby(['report_date', 'platform', 'account'])[NUMERIC_COLUMNS].sum().reset_index()
+    return daily_totals_df
+
+def check_silent_spend(df):
+    daily_totals_df = daily_totals(df)
+    silent_spend_df = daily_totals_df[(daily_totals_df['spend_usd'] > 0) & (daily_totals_df['conversions'] == 0) & (daily_totals_df['revenue_usd'] == 0)]
+    return silent_spend_df
+
 def check_negative_values(df):
     negative_values = df[(df[NUMERIC_COLUMNS] < 0).any(axis=1)]
     return negative_values
@@ -63,3 +73,20 @@ if __name__ == "__main__":
     else:
         print(len(clicks_exceed), "rows where clicks exceed impressions found")
         print(clicks_exceed)
+
+    daily_totals_df = daily_totals(df)
+    silent_spend = check_silent_spend(df)
+
+    if silent_spend.empty:
+        print("No silent spend found")
+    else:
+        print(len(silent_spend), "rows with silent spend found")
+        print(silent_spend)
+
+    expected_spend = df['spend_usd'].sum() - extras['spend_usd'].sum()
+    difference = abs(daily_totals_df['spend_usd'].sum() - expected_spend)
+    if difference < 0.01:
+        print("Daily totals reconcile")
+    else:
+        print("MISMATCH:", difference)
+
