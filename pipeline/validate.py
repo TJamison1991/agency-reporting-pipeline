@@ -41,6 +41,12 @@ def check_clicks_exceed_impressions(df):
     clicks_exceed_impressions = df[df['clicks'] > df['impressions']]
     return clicks_exceed_impressions
 
+def check_spend_spike(df):
+    daily_totals_df = daily_totals(df).sort_values('report_date')
+    daily_totals_df['baseline'] = daily_totals_df.groupby(['platform', 'account'])['spend_usd'].transform(lambda x: x.shift(1).rolling(14).mean())
+    spikes = daily_totals_df[daily_totals_df['spend_usd'] > 1.5 * daily_totals_df['baseline']]
+    return spikes 
+
 if __name__ == "__main__":
     dupes = check_duplicates(df)
     if dupes.empty:
@@ -89,4 +95,11 @@ if __name__ == "__main__":
         print("Daily totals reconcile")
     else:
         print("MISMATCH:", difference)
+
+    spikes = check_spend_spike(df)
+    if spikes.empty:
+        print("No spend spikes found")
+    else:
+        print(len(spikes), "spend spikes found")
+        print(spikes)
 
